@@ -1,0 +1,667 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Daily Word Poster Maker</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anek+Telugu:wght@600;800&family=Baloo+Tammudu+2:wght@600;700&family=Marcellus&family=Noto+Serif+Devanagari:wght@600&family=Noto+Serif+Kannada:wght@600&family=Noto+Serif+Malayalam:wght@600&family=Noto+Serif+Tamil:wght@600&family=Noto+Serif+Telugu:wght@600;800&family=Ramabhadra&family=Timmana&display=swap">
+<style>
+  :root { --ink:#1d2a30; --soft:#5a686e; --line:#c9d2d3; --bg:#eef2f1; --accent:#17566b; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.5 system-ui,sans-serif; }
+  main { max-width:1180px; margin:auto; padding:32px 20px; display:grid; grid-template-columns:minmax(0,1fr) minmax(0,480px); gap:24px 48px; align-items:start; }
+  h1 { font:400 34px/1.2 Marcellus,serif; margin:0 0 20px; }
+  label, legend { display:block; font-weight:600; font-size:14px; margin:0 0 5px; padding:0; }
+  input[type=text], input[type=tel], textarea, select { width:100%; font:inherit; color:inherit; background:#fff; border:1px solid var(--line); border-radius:6px; padding:10px 12px; margin-bottom:16px; }
+  textarea { min-height:90px; resize:vertical; }
+  #message { min-height:250px; }
+  .hint { color:var(--soft); font-size:14px; margin:-10px 0 16px; }
+  .pair { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:0 16px; }
+  fieldset { border:0; padding:0; margin:0 0 16px; min-width:0; }
+  .sizes label { display:inline-flex; gap:8px; align-items:center; min-height:44px; margin:0 20px 0 0; font-weight:400; font-size:16px; }
+  input[type=radio] { accent-color:var(--accent); width:18px; height:18px; }
+  details { border-top:1px solid var(--line); padding-top:12px; }
+  summary { font-weight:600; cursor:pointer; min-height:44px; }
+  button { font:600 16px system-ui,sans-serif; min-height:46px; padding:0 20px; border-radius:6px; border:1px solid var(--accent); background:#fff; color:var(--accent); cursor:pointer; }
+  button.main { background:var(--accent); color:#fff; }
+  button:disabled { opacity:.5; cursor:default; }
+  #templates { display:grid; grid-template-columns:repeat(auto-fill,minmax(104px,1fr)); gap:12px; }
+  #templates button { padding:4px; min-height:0; border:2px solid transparent; background:none; color:var(--ink); font-size:13px; font-weight:400; }
+  #templates button[aria-pressed=true] { border-color:var(--accent); font-weight:600; }
+  #templates canvas { display:block; width:100%; border-radius:3px; margin-bottom:4px; background:#ccd5d6; }
+  :focus-visible { outline:3px solid #d08a1d; outline-offset:2px; }
+  .preview { position:sticky; top:24px; text-align:center; }
+  #poster { max-width:100%; max-height:calc(100vh - 170px); border-radius:4px; box-shadow:0 8px 30px #1d2a3040; }
+  .actions { display:flex; flex-wrap:wrap; gap:10px; justify-content:center; margin-top:14px; }
+  #status { color:var(--soft); font-size:14px; min-height:21px; margin:8px 0 0; }
+  @media (max-width:800px) { main { grid-template-columns:minmax(0,1fr); } .preview { position:static; } #poster { max-height:none; } }
+</style>
+</head>
+<body>
+<main>
+  <form id="form">
+    <h1>Daily Word Poster Maker</h1>
+    <label for="verse">Bible verse</label>
+    <textarea id="verse">దేని జతపక్షి దానియొద్ద ఉండక మానదు.</textarea>
+    <label for="reference">Verse reference</label>
+    <input type="text" id="reference" value="యెషయా 34:16">
+    <label for="message">Message</label>
+    <textarea id="message" aria-describedby="hint">ఈ జగత్తుకు పునాది వేయబడక మునుపే ఎవరికి ఎవరు అనేది దేవుడు నిర్ణయించాడు
+
+గనుక మిత్రమా... ఆయన చిత్తానికి నిన్ను నీవు అప్పగించుకుంటే ఓపికతో వేచి ఉండు.
+
+ఆయన నిర్ణయించిన కాలమున నీ కొరకు నిర్ణయించబడినది నీ ముందుకు వస్తుంది
+
+తనది కాని పండు తినటానికి ప్రయత్నించిన ఆదాము శాపగ్రస్తుడయ్యాడు
+నీ కొరకు నిర్ణయించని వారిని నీవు ఎన్నుకుంటే బహుశా అదే గతి పడుతుందేమో!</textarea>
+    <p class="hint" id="hint">Leave an empty line between parts. Each part gets its own colour.</p>
+    <fieldset>
+      <legend>Template</legend>
+      <div id="templates"></div>
+    </fieldset>
+    <fieldset class="sizes">
+      <legend>Poster size</legend>
+      <label><input type="radio" name="size" value="1440" checked> Poster (3:4)</label>
+      <label><input type="radio" name="size" value="1920"> Status / Story</label>
+      <label><input type="radio" name="size" value="1350"> Instagram post (4:5)</label>
+    </fieldset>
+    <label for="theme">Photo theme</label>
+    <select id="theme"><option value="">Match my message</option></select>
+    <label for="position">Text position</label>
+    <select id="position">
+      <option value="">Match the photo</option>
+      <option value="L">Left</option>
+      <option value="C">Centre</option>
+      <option value="R">Right</option>
+      <option value="T">Top</option>
+      <option value="B">Bottom</option>
+    </select>
+    <details>
+      <summary>Church details (saved on this device)</summary>
+      <label for="topname">Name at the top</label>
+      <input type="text" id="topname" value="Elshadai Prardhana Mandiram">
+      <div class="pair">
+        <div><label for="role">Pastor title</label><input type="text" id="role" value="దైవ సేవకులు"></div>
+        <div><label for="pastor">Pastor name</label><input type="text" id="pastor" value="బ్రదర్. జెకర్యా"></div>
+      </div>
+      <label for="church">Church name</label>
+      <input type="text" id="church" value="ఎల్షద్దాయి ప్రార్థన మందిరం">
+      <div class="pair">
+        <div><label for="phonelabel">Words before the number</label><input type="text" id="phonelabel" value="ప్రార్థన అవసరతల కొరకు"></div>
+        <div><label for="phone">WhatsApp number</label><input type="tel" id="phone" value="6302964796"></div>
+      </div>
+      <label for="youtube">YouTube channel</label>
+      <input type="text" id="youtube" value="ECM Nunna">
+      <label for="address">Address</label>
+      <textarea id="address">1) 9-35 Vikas engineering college road, near Sarswathi school Loyabata, Nunna, Vijayawada
+2) Shanthivan backside, 2nd line, జగనన్న కాలనీ, Nunna-2</textarea>
+      <label for="service">Line at the bottom</label>
+      <input type="text" id="service" value="ప్రతి ఆదివారం దైవారాధన మరియు ప్రభువు బల్ల కలిగి ప్రభువును సేవించెదము">
+    </details>
+  </form>
+  <section class="preview" aria-label="Poster preview">
+    <canvas id="poster" width="1080" height="1440" role="img" aria-label="Poster preview"></canvas>
+    <div class="actions">
+      <button type="button" id="next">Change photo</button>
+      <button type="button" id="download" class="main">Download</button>
+      <button type="button" id="share" hidden>Share</button>
+    </div>
+    <p id="status" role="status"></p>
+  </section>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const canvas = $('poster'), W = 1080;
+let ctx; // the canvas being drawn: the poster or a template thumbnail
+
+// Each theme: how strongly its words count, the beginnings of words that select it, and its photos.
+// A photo is "side:Unsplash id". The side is the calm part of the picture, where the text goes:
+// L left, R right, T top, B bottom, C anywhere. Small l / r first shift the picture to make room.
+const THEMES = {
+  Birds: [2, 'bird|dove|sparrow|raven|wings|పక్షి|పక్షు|జతపక్షి|పావుర|పిచ్చుక|కాకి|రెక్కల|पक्षी|பறவை',
+    'B:1549608276-5786777e6587 B:1552728089-57bdde30beb3 T:1591198936750-16d8e15edb9e l:1555169062-013468b47731 B:1535083783855-76ae62b2914e'],
+  Eagle: [3, 'eagle|పక్షిరాజ|గద్ద', 'L:1557401622-cfc0aa5d146c B:1611689342806-0863700ce1e4'],
+  Lion: [3, 'lion|సింహము|సింహపు|సింహం|సింహమ', 'T:1614027164847-1b28cfe1df60 B:1546182990-dffeafbe841d'],
+  Shepherd: [2, 'shepherd|sheep|pasture|flock|కాపరి|గొర్రె|గొఱ్ఱె|పచ్చిక|మంద|चरवाह|भेड़|மேய்ப்ப|ஆடு',
+    'T:1501854140801-50d01698950b T:1602847213180-50e43a80bef4 L:1516380970301-774614f26517 T:1470071459604-3b5ec3a7fe05'],
+  'Lamb of God': [2, 'lamb\\b|గొర్రెపిల్ల|గొఱ్ఱెపిల్ల', 'L:1535979863199-3c77338429a0 T:1602847213180-50e43a80bef4'],
+  Cross: [1, 'cross\\b|crucif|salvation|save[ds]?\\b|saviou?r|sin\\b|sins|grace|forgiv|redeem|blood|perish|eternal|everlasting|begotten|సిలువ|రక్షణ|రక్షక|రక్షించ|కృప|పాప|క్షమ|నిత్యజీవ|రక్తము|ముండ్ల|क्रूस|उद्धार|अनुग्रह|पाप|अनन्त|சிலுவை|இரட்சிப்பு|கிருபை|பாவ|நித்திய',
+    'L:1533000759938-aa0ba70beceb T:1711739648826-5a2c393a6a2e T:1469474968028-56623f02e42e T:1711560728293-14b647bd3a12'],
+  Resurrection: [3, 'resurrect|risen|rose again|easter|empty tomb|పునరుత్థాన|సమాధిలో|మృతులలోనుండి|తిరిగి లేచ', 'B:1647549984504-45c231ba9d90 B:1772921340537-0c321f568139 C:1586486942853-511cfe2c6313'],
+  Christmas: [3, 'christmas|bethlehem|manger|immanuel|emmanuel|unto us|క్రిస్మస్|బేత్లెహేము|ఇమ్మానుయేలు|పశువుల తొట్టి|క్రిస్టమస్|क्रिसमस|बैतलहम|கிறிஸ்துமஸ்|பெத்லகே',
+    'C:1543258103-a62bdc069871 L:1482517967863-00e15c9b44be C:1512389142860-9c449e58a543'],
+  'New year': [3, 'new year|నూతన సంవత్సర|కొత్త సంవత్సర|క్రొత్త సంవత్సర', 'B:1535379665706-aea78de84a41 B:1498931299472-f7a63a5a1cfa'],
+  Marriage: [2, 'marriage|married|wedding|husband|wife|bride|couple|వివాహ|పెళ్లి|పెళ్ళి|పెండ్లి|భార్య|భర్త|దంపతు|జంట|विवाह|पति|पत्नी|திருமண|கணவ|மனைவி',
+    'T:1426543881949-cbd9a76740a4 T:1575388104683-e076ee9ccaa0 B:1599498253880-13ffa6332c12 T:1739387162197-71d328b78987 B:1768587732215-7630a6d1c057'],
+  Family: [2, 'family|families|household|parents|కుటుంబ|ఇంటివార|తల్లిదండ్రు|परिवार|குடும்ப',
+    'T:1648221350871-e3ae3c8d0f58 T:1612131972021-55811e6cd096 B:1503847752244-32e931070a43'],
+  'Mother and child': [2, 'mother|child|children|తల్లి|బిడ్డ|పిల్లల|శిశువు|కుమారుల|बच्च|माता|பிள்ளை|தாய்', 'T:1611417041461-2060f649193d R:1528222354212-a29573cdb844 L:1768657889783-842520da1619'],
+  Prayer: [2, 'pray|supplication|kneel|ప్రార్థన|ప్రార్థించ|ప్రార్ధన|ప్రార్ధించ|మోకా|విజ్ఞాపన|మొఱ్ఱ|మొర్ర|प्रार्थना|ஜெப',
+    'B:1437603568260-1950d3ca6eab R:1528222354212-a29573cdb844 T:1508672019048-805c876b67e2'],
+  Praise: [1, 'prais|worship|rejoice|joy|thank|glory|glorif|hallelujah|స్తుతి|స్తోత్ర|ఆరాధ|సంతోష|ఆనంద|మహిమ|ఘనపర|కీర్తించ|హల్లెలూయ|కృతజ్ఞ|महिमा|स्तुति|आनन्द|आनंद|धन्यवाद|துதி|ஸ்தோத்திர|மகிழ்',
+    'L:1438232992991-995b7058bbb3 B:1499209974431-9dddcece7f88 B:1490730141103-6cac27aaab94'],
+  Song: [2, 'sing\\b|song|music|harp|పాట|గానము|పాడు|పాడెద|సంగీత|సితార', 'T:1525201548942-d8732f6617a0 T:1471478331149-c72f17e33c73'],
+  Storm: [2, 'storm|waves|tempest|flood|తుఫాన|తుపాను|అలలు|వరద|तूफान|புயல்', 'T:1567604130959-7ea7ab2a7807 T:1570187671278-2370524a1197 C:1484291470158-b8f8d608850d C:1534088568595-a066f410bcda'],
+  Trouble: [1, 'trouble|tribulation|trial|suffer|afflict|శ్రమ|కష్ట|ఇబ్బంది|ఆపద|శోధన|संकट|क्लेश|துன்ப', 'C:1534088568595-a066f410bcda B:1516912481808-3406841bd33c L:1515933883823-cc5d063841b6'],
+  Sorrow: [2, 'tears|weep|cry\\b|sorrow|lonely|alone|broken|mourn|కన్నీ|కన్నీటి|ఏడ్|దుఃఖ|ఒంటరి|వేదన|బాధ|విరిగిన|నలిగిన|आँसू|दुख|கண்ணீர்|துக்க',
+    'L:1535890696255-dd5bcd79e6df T:1621011563377-38ae7ac65701 C:1567688993206-43c34131b21f'],
+  Peace: [1, 'peace|rest\\b|still\\b|calm|comfort|anxious|worr|fear|afraid|శాంతి|సమాధాన|విశ్రాంతి|నెమ్మది|భయపడ|దిగులు|చింత|ఆదరణ|ఓదార్|शान्ति|शांति|विश्राम|डर|சமாதான|இளைப்பாறுதல்|பயப்பட',
+    'T:1474540412665-1cdae210ae6b T:1507525428034-b723cf961d3e T:1439405326854-014607f694d7 T:1508672019048-805c876b67e2'],
+  Waiting: [1, 'wait|patien|season|time\\b|appointed|వేచి|ఓపిక|ఓర్పు|కనిపెట్ట|కనిపెట్టు|ఎదురుచూ|సమయ|కాలము|కాలమున|प्रतीक्षा|धीरज|समय|காத்திரு|பொறுமை',
+    'L:1578923931302-7fd9b3495be7 l:1518281361980-b26bfd556770 l:1766179031087-088a7d0e9ae3'],
+  Strength: [1, 'strength|strong|mighty|power|mountain|hills|courage|weary|faith|బలము|బలప|బలవంత|బలహీన|శక్తి|కొండ|పర్వత|ధైర్య|విశ్వాస|నమ్మిక|शक्ति|सामर्थ|विश्वास|பெலன்|பலன்|விசுவாச',
+    'T:1506905925346-21bda4d32df4 T:1464822759023-fed622ff2c3b T:1454496522488-7a8e488e8606 T:1519681393784-d120267933ba'],
+  Rock: [2, 'rock\\b|refuge|fortress|foundation|cornerstone|ఆశ్రయ|ఆశ్రయదుర్గ|దుర్గము|బండ|పునాది|శైలము|चट्टान|शरण|கன்மலை|அடைக்கல', 'L:1515933883823-cc5d063841b6 T:1567604130959-7ea7ab2a7807'],
+  Battle: [2, 'battle|war\\b|armou?r|shield|sword|enem|victor|యుద్ధ|కవచ|ఖడ్గ|కేడె|డాలు|శత్రు|విజయ|జయము|జయించ', 'T:1661968494593-62799fe10115 T:1454496522488-7a8e488e8606 T:1618325508550-951512a1e82d'],
+  King: [2, 'king\\b|kings|kingdom|throne|crown|reign|రాజు|రాజా|రాజ్య|సింహాసన|కిరీట|राजा|राज्य|ராஜா|கிரீட', 'B:1650737845108-3b551c9cd1ee T:1574513828599-a4fefc82fe7d'],
+  Love: [1, 'love|beloved|unity|one another|brethren|ప్రేమ|ఐక్య|సహోదర|प्रेम|அன்பு|அன்பி', 'B:1599498253880-13ffa6332c12 T:1511895426328-dc8714191300 T:1505455184862-554165e5f6ba C:1462275646964-a0e3386b89fa'],
+  'Helping hands': [1, 'help|friend|serve|servant|neighbou?r|give\\b|giving|సహాయ|స్నేహ|పొరుగు|సేవ|హస్త|చేయి|చేతిని|దానము|सहायता|मित्र|உதவி|நண்ப', 'B:1578357078586-491adf1aa5ba T:1582213782179-e0d53f98f2ca L:1541976844346-f18aeac57b06'],
+  Healing: [2, 'heal|sick|disease|health|స్వస్థ|రోగ|వ్యాధి|ఆరోగ్య|బాగుచే|चंगा|रोग|சுகம|வியாதி', 'T:1494386346843-e12284507169 L:1489568685157-ec3bcd451894'],
+  Bible: [1, 'word\\b|scripture|bible|law\\b|commandment|వాక్య|వాక్క|లేఖన|గ్రంథ|ధర్మశాస్త్ర|ఆజ్ఞ|బైబిల్|वचन|வசன|வார்த்தை', 'T:1509021436665-8f07dbf5bf1d T:1445445290350-18a3b86e0b5a B:1504052434569-70ad5836ab65'],
+  Church: [1, 'church|temple|house of|congregation|సంఘ|మందిర|ఆలయ|దేవాలయ|कलीसिया|சபை', 'L:1548625149-fc4a29cf7092 C:1473177104440-ffee2f376098'],
+  Communion: [2, 'bread|communion|supper|cup\\b|hunger|రొట్టె|ప్రభువు బల్ల|ప్రభురాత్రి|ఆకలి|ఆహార|रोटी|அப்ப', 'T:1520629716099-d147346eb224 T:1531631519656-6d36bcf70247'],
+  Path: [1, 'path|way\\b|ways\\b|walk|guide|lead|direct|feet|journey|మార్గ|త్రోవ|దారి|నడిపి|నడచు|అడుగు|मार्ग|राह|வழி|பாதை', 'T:1447752875215-b2761acb3c5d C:1441974231531-c6227db76b6e T:1652092178669-a024adf705d1 T:1500530855697-b586d89ba3ee'],
+  Door: [2, 'door|gate|knock|open\\b|ద్వార|తలుపు|తట్టు|తట్టుడి|గుమ్మ|द्वार|கதவு|வாசல்', 'L:1552819401-700b5e342b9d L:1618359920180-0beecbac1ea4 B:1757772818371-10eae62174c7'],
+  Key: [3, 'key\\b|keys|తాళపు|తాళము', 'L:1609770231080-e321deccc34c'],
+  Sea: [2, 'sea\\b|ocean|boat|ship|anchor|సముద్ర|పడవ|ఓడ|దోనె|లంగరు|समुद्र|கடல்|படகு', 'T:1553246969-7dcb4259a87b T:1542856391-010fb87dcfed T:1439405326854-014607f694d7'],
+  Fishermen: [3, 'fish|nets\\b|చేప|జాలరు|జాలరి|వలలు|వల వే', 'B:1646844103508-51dde2e7b461'],
+  River: [2, 'river|stream|waters|fountain|spring|thirst|నది|నదులు|సెలయే|నీటి|నీళ్ల|నీళ్ళ|జలము|జలముల|ఊట|దాహ|नदी|जल|நதி|தண்ணீர்', 'T:1622025048802-54e8841fef43 T:1686820017384-827d177358cd'],
+  Baptism: [3, 'bapti|బాప్తిస్మ|బాప్తీస్మ', 'B:1550633794-58a2127a9027'],
+  Rain: [2, 'rain|showers|వర్ష|వానలు|వాన\\s|జల్లులు|बारिश|वर्षा|மழை', 'C:1567688993206-43c34131b21f C:1781276366300-72e0d8539984'],
+  Desert: [2, 'desert|wilderness|ఎడారి|అరణ్య|जंगल|வனாந்தர', 'T:1488197047962-b48492212cda T:1511860810434-a92f84c6f01e'],
+  Fire: [2, 'fire|flame|holy spirit|అగ్ని|నిప్పు|మంటలు|పరిశుద్ధాత్మ|आग|पवित्र आत्मा|அக்கினி|பரிசுத்த ஆவி', 'T:1618325508550-951512a1e82d T:1507048947301-7afc2aca0edc'],
+  Harvest: [2, 'harvest|wheat|reap|grain|పంట|కోత|గోధుమ|ధాన్య|कटनी|அறுவடை', 'L:1437252611977-07f74518abd7 T:1788164053481-c071098ee065 B:1515276427842-f85802d514a2'],
+  Seed: [2, 'seed|sow|plant|grow|విత్తన|విత్తు|విత్తిన|నాటబడ|మొలక|ఎదుగు|बीज|விதை', 'T:1723740683543-d394ba1d4366 L:1767457108672-79c6dd48a165'],
+  Tree: [2, 'tree|branch|root|వృక్ష|చెట్టు|చెట్ల|కొమ్మ|వేరు|पेड़|மர', 'L:1516614379323-3fc1b4061247 T:1603036070857-2fa02ab198a8 B:1518495973542-4542c06a5843'],
+  Vine: [3, 'vine|grape|ద్రాక్ష|दाखलता|திராட்ச', 'B:1537640538966-79f369143f8f T:1567072629554-20e689de2400'],
+  Flowers: [2, 'flower|lil(?:y|ies)|grass|blossom|పువ్వు|పుష్ప|పూలు|గడ్డి|फूल|மலர்|பூக்க', 'T:1465146344425-f00d5f5c8f07 T:1490750967868-88aa4486c946 C:1462275646964-a0e3386b89fa'],
+  Blessing: [1, 'bless|provid|supply|need|fruit|prosper|plans|ఆశీర్వ|ఆశీర్వాద|దీవెన|దీవించ|సమృద్ధి|ఫలము|ఫలించ|కొదువ|లేమి|आशीष|फल|ஆசீர்வாத|கனி', 'T:1500382017468-9049fed747ef T:1788164053481-c071098ee065 T:1490750967868-88aa4486c946 T:1494386346843-e12284507169'],
+  Potter: [3, 'potter|clay|vessel|కుమ్మరి|జిగట|మంటి ఘట|మట్టి|ఘటము|कुम्हार|குயவ', 'B:1609881583302-61548332039c T:1620140036708-455ed5c0426a'],
+  Snow: [3, 'snow|హిమము|హిమం|మంచు|हिम|உறைந்த மழை', 'B:1548777123-e216912df7d8 T:1552901464-1449e53709c9'],
+  Angel: [3, 'angel|దేవదూత|దూతలు|దూతను|దూత\\s|स्वर्गदूत|தூதன்', 'L:1663605392178-540bca77c2ba B:1572702416711-902ec877386d'],
+  Jerusalem: [3, 'jerusalem|zion|యెరూషలేము|సీయోను|यरूशलेम|सिय्योन|எருசலேம்|சீயோன்', 'T:1574513828599-a4fefc82fe7d T:1529079875474-0a66a1f176d0'],
+  Night: [2, 'night|moon|darkness|రాత్రి|చంద్ర|చీకటి|అంధకార|रात|अंधकार|இரவு|இருள்', 'B:1693418777220-e94f65d4cd4d B:1581886573745-4487c55d95f8 T:1514897575457-c4db467cf78e'],
+  Creation: [1, 'heaven|earth|star|creat|universe|ఆకాశ|నక్షత్ర|భూమి|భూమ్యాకాశ|సృష్టి|సృజి|आकाश|पृथ्वी|सृष्टि|வானம்|பூமி|சிருஷ்டி', 'T:1419242902214-272b3f66ee7a T:1519681393784-d120267933ba T:1501854140801-50d01698950b'],
+  Lamp: [2, 'lamp|candle|దీప|దివ్వె|दीपक|விளக்கு', 'R:1561212856-44e9bae482aa L:1559091156-b9610fb12eda T:1537948756265-406a522f1a45'],
+  'Light and hope': [1, 'light\\b|morning|day\\b|sun\\b|shine|hope|new\\b|mercies|వెలుగు|ఉదయ|సూర్య|నిరీక్షణ|వాత్సల్య|నూతన|ज्योति|प्रकाश|आशा|भोर|வெளிச்ச|ஒளி|காலை|நம்பிக்கை',
+    'T:1500382017468-9049fed747ef B:1495616811223-4d98c6e9c869 B:1518495973542-4542c06a5843 B:1490730141103-6cac27aaab94'],
+};
+// Matches only at the start of a word, so నది (river) is not found inside తనది (one's own).
+for (const theme of Object.values(THEMES)) {
+  theme[1] = new RegExp(`(?<![\\p{L}\\p{M}])(?:${theme[1]})`, 'giu');
+  theme[2] = theme[2].split(' ');
+}
+
+// Themes found in the text, best first. The verse counts double.
+function rankThemes(verse, message) {
+  return Object.entries(THEMES).map(([name, [weight, words]]) => {
+    const inVerse = verse.match(words) || [], inMessage = message.match(words) || [];
+    return { name, score: weight * (inVerse.length * 2 + inMessage.length), found: [...inVerse, ...inMessage] };
+  }).filter(t => t.score).sort((a, b) => b.score - a.score);
+}
+
+function choosePhotos(verse, message, chosen) {
+  const ranked = rankThemes(verse, message);
+  const names = chosen ? [chosen] : ranked.length ? ranked.map(t => t.name) : ['Light and hope', 'Peace', 'Strength', 'Creation', 'Path'];
+  // The same words always give the same photo; different words start at a different one.
+  const key = ranked.flatMap(t => t.found).join() || (verse || message).slice(0, 12);
+  let hash = 7;
+  for (const c of key) hash = (hash * 31 + c.codePointAt(0)) >>> 0;
+  const first = THEMES[names[0]][2], start = hash % first.length;
+  const list = [...first.slice(start), ...first.slice(0, start)].map(photo => [names[0], photo]);
+  for (const name of names.slice(1)) for (const photo of THEMES[name][2]) list.push([name, photo]);
+  return { key: names[0] + key, list: list.filter(([, p], i) => list.findIndex(([, q]) => q === p) === i) };
+}
+
+const NOTO = '"Noto Serif Telugu","Noto Serif Devanagari","Noto Serif Tamil","Noto Serif Kannada","Noto Serif Malayalam",serif';
+const ANEK = '"Anek Telugu",' + NOTO, BALOO = '"Baloo Tammudu 2",' + NOTO, RAMA = 'Ramabhadra,' + NOTO, TIMMANA = 'Timmana,' + NOTO;
+const FONTS = [`800 40px ${ANEK}`, `600 40px ${ANEK}`, `700 40px ${BALOO}`, `600 40px ${BALOO}`, `800 40px ${NOTO}`, `600 40px ${NOTO}`, `400 40px ${RAMA}`, `400 40px ${TIMMANA}`];
+
+// Text style: c colour, f font, w weight, i italic, glow / edge / box colours.
+// layout: full (text on photo), card (text on a panel), split (photo above, colour below), strips (a box per part).
+const TEMPLATES = [
+  { name: 'Classic', layout: 'full', tint: ['rgba(0,0,0,.08)', 'rgba(0,0,0,.2)'], top: 'rgba(255,255,255,.3)', rule: 'rgba(255,255,255,.55)',
+    verse: { c: '#ffee32', f: ANEK, w: 800 }, ref: { c: '#fff', f: BALOO, w: 600 },
+    parts: [{ c: '#19f3ff', f: BALOO, w: 700 }, { c: '#ffee32', f: BALOO, w: 600, i: 1 }, { c: '#fff', f: BALOO, w: 600, i: 1 }, { c: '#e00000', f: BALOO, w: 700, glow: '#fff' }],
+    foot: { bg: ['#c00d0d', '#1379b5'], role: '#3df0ff', name: '#fff', church: '#ffee32', text: '#fff', strip: '#fff', stripText: '#7a1260' } },
+  { name: 'Gold frame', layout: 'full', frame: '#d9ad55', tint: ['rgba(8,16,38,.72)', 'rgba(8,16,38,.82)'], top: '#e6c071', rule: '#d9ad55',
+    verse: { c: '#f5cf7c', f: NOTO, w: 800 }, ref: { c: '#fff', f: NOTO, w: 600 },
+    parts: [{ c: '#fff', f: NOTO, w: 600 }, { c: '#f7dfa8', f: NOTO, w: 600 }],
+    foot: { bg: ['#0b1733', '#14264f'], role: '#e6c071', name: '#fff', church: '#f5cf7c', text: '#fff', strip: '#d9ad55', stripText: '#0b1733' } },
+  { name: 'White card', layout: 'card', panel: 'rgba(255,255,255,.93)', tint: ['rgba(60,5,20,.25)', 'rgba(60,5,20,.45)'], top: '#8a1538', rule: '#8a1538',
+    verse: { c: '#8a1538', f: RAMA, w: 400 }, ref: { c: '#33424a', f: BALOO, w: 700 },
+    parts: [{ c: '#1e2b32', f: ANEK, w: 600 }, { c: '#0d5474', f: ANEK, w: 600 }, { c: '#1e2b32', f: ANEK, w: 600 }, { c: '#8a1538', f: ANEK, w: 800 }],
+    foot: { bg: ['#6d0f2b', '#8a1538'], role: '#ffd5a1', name: '#fff', church: '#ffe08a', text: '#fff', strip: '#fff', stripText: '#6d0f2b' } },
+  { name: 'Photo top', layout: 'split', solid: '#0c3b2e', tint: ['rgba(6,30,24,.25)', 'rgba(6,30,24,.45)'], top: '#fff', rule: '#ffd45c',
+    verse: { c: '#ffdf6b', f: ANEK, w: 800 }, ref: { c: '#fff', f: BALOO, w: 600 },
+    parts: [{ c: '#fff', f: BALOO, w: 600 }, { c: '#b9f0c8', f: BALOO, w: 600 }, { c: '#fff', f: BALOO, w: 600 }, { c: '#ffdf6b', f: BALOO, w: 700 }],
+    foot: { bg: ['#072a20', '#115a45'], role: '#b9f0c8', name: '#fff', church: '#ffdf6b', text: '#fff', strip: '#ffdf6b', stripText: '#072a20' } },
+  { name: 'Morning light', layout: 'full', light: true, tint: ['rgba(255,255,255,.76)', 'rgba(255,255,255,.88)'], top: '#1b4f8a', rule: '#1b4f8a',
+    verse: { c: '#123f7a', f: TIMMANA, w: 400 }, ref: { c: '#a3271d', f: BALOO, w: 700 },
+    parts: [{ c: '#17242c', f: BALOO, w: 600 }, { c: '#123f7a', f: BALOO, w: 700 }, { c: '#17242c', f: BALOO, w: 600 }, { c: '#a3271d', f: BALOO, w: 700 }],
+    foot: { bg: ['#123f7a', '#1f78b4'], role: '#bfe6ff', name: '#fff', church: '#fff', text: '#fff', strip: '#fff', stripText: '#123f7a' } },
+  { name: 'Royal purple', layout: 'full', tint: ['rgba(52,8,92,.66)', 'rgba(120,10,90,.8)'], top: '#f1c9ff', rule: '#ffd84d',
+    verse: { c: '#ffe14d', f: RAMA, w: 400 }, ref: { c: '#fff', f: ANEK, w: 600 },
+    parts: [{ c: '#fff', f: ANEK, w: 600 }, { c: '#ffd0f0', f: ANEK, w: 600 }, { c: '#fff', f: ANEK, w: 600 }, { c: '#ffe14d', f: ANEK, w: 800 }],
+    foot: { bg: ['#2b0650', '#6d0f63'], role: '#f1c9ff', name: '#fff', church: '#ffe14d', text: '#fff', strip: '#ffe14d', stripText: '#2b0650' } },
+  { name: 'Red banner', layout: 'full', banner: '#c4161c', tint: ['rgba(0,0,0,.5)', 'rgba(0,0,0,.68)'], top: '#fff',
+    verse: { c: '#fff', f: RAMA, w: 400 }, ref: { c: '#ffe14d', f: BALOO, w: 700 },
+    parts: [{ c: '#fff', f: ANEK, w: 800, edge: '#000' }, { c: '#ffe14d', f: ANEK, w: 800, edge: '#000' }],
+    foot: { bg: ['#151515', '#2c2c2c'], role: '#ffb3b3', name: '#fff', church: '#ffe14d', text: '#fff', strip: '#c4161c', stripText: '#fff' } },
+  { name: 'Sunset', layout: 'full', tint: ['rgba(176,44,10,.6)', 'rgba(70,8,30,.86)'], top: '#ffe3c2', rule: '#ffe3c2',
+    verse: { c: '#fff', f: TIMMANA, w: 400 }, ref: { c: '#ffd35c', f: BALOO, w: 700 },
+    parts: [{ c: '#ffe9d2', f: NOTO, w: 600 }, { c: '#ffd35c', f: NOTO, w: 600 }],
+    foot: { bg: ['#46081e', '#a3300f'], role: '#ffd0a6', name: '#fff', church: '#ffd35c', text: '#fff', strip: '#fff3e2', stripText: '#7a1d10' } },
+  { name: 'Cream page', layout: 'split', solid: '#fbf3e0', tint: ['rgba(40,20,5,.2)', 'rgba(40,20,5,.35)'], top: '#fff', rule: '#b07a2a',
+    verse: { c: '#7a1f12', f: NOTO, w: 800 }, ref: { c: '#8a5a12', f: NOTO, w: 600 },
+    parts: [{ c: '#33261a', f: NOTO, w: 600 }, { c: '#7a1f12', f: NOTO, w: 600 }],
+    foot: { bg: ['#5a1a10', '#7a2a17'], role: '#f0cf95', name: '#fff', church: '#ffe2a0', text: '#fff', strip: '#f0cf95', stripText: '#5a1a10' } },
+  { name: 'Colour strips', layout: 'strips', tint: ['rgba(0,20,30,.4)', 'rgba(0,20,30,.6)'], top: '#fff',
+    verse: { c: '#ffee32', f: ANEK, w: 800, edge: '#000' }, ref: { c: '#fff', f: BALOO, w: 700 },
+    parts: [{ c: '#fff', f: BALOO, w: 600, box: '#0d5c8c' }, { c: '#1d1d1d', f: BALOO, w: 700, box: '#ffd23e' }, { c: '#fff', f: BALOO, w: 600, box: '#14694a' }, { c: '#fff', f: BALOO, w: 700, box: '#b3171b' }],
+    foot: { bg: ['#0a2a3c', '#0d5c8c'], role: '#8fe3ff', name: '#fff', church: '#ffee32', text: '#fff', strip: '#fff', stripText: '#0a2a3c' } },
+];
+
+const fontOf = (style, size) => `${style.i ? 'italic ' : ''}${style.w} ${size}px ${style.f}`;
+const DROP = .3; // from the middle of a line to its baseline; the fonts' own 'middle' differs too much
+const leading = text => /[\u0900-\u0DFF]/.test(text) ? 1.42 : 1.25;
+
+function wrap(text, width) {
+  const lines = [];
+  for (const row of text.split('\n')) {
+    let line = '';
+    for (const word of row.trim().split(/\s+/)) {
+      const longer = line ? line + ' ' + word : word;
+      if (line && ctx.measureText(longer).width > width) { lines.push(line); line = word; }
+      else line = longer;
+    }
+    lines.push(line);
+  }
+  return lines;
+}
+
+function measure(text, style, size, width) {
+  ctx.font = fontOf(style, size);
+  let lines = wrap(text, width);
+  const fits = lines.every(l => ctx.measureText(l).width <= width);
+  // Narrow the column while the line count holds, so no line is left with one lonely word.
+  for (let w = width - 40; w > width / 2; w -= 40) {
+    const tighter = wrap(text, w);
+    if (tighter.length > lines.length || tighter.some(l => ctx.measureText(l).width > w)) break;
+    lines = tighter;
+  }
+  const step = size * leading(text);
+  return { lines, size, style, fits, step, height: lines.length * step };
+}
+
+function drawBlock(block, x, top) {
+  const { style, lines, size, step } = block;
+  ctx.font = fontOf(style, size);
+  ctx.lineJoin = 'round';
+  lines.forEach((line, i) => {
+    const y = top + step * (i + .5) + size * DROP;
+    if (style.glow) {
+      ctx.save();
+      ctx.shadowColor = ctx.strokeStyle = style.glow;
+      ctx.shadowBlur = 14 * ctx.getTransform().a; // shadows ignore the canvas scale
+      ctx.lineWidth = size * .2;
+      ctx.strokeText(line, x, y);
+      ctx.restore();
+    }
+    if (style.edge) { ctx.strokeStyle = style.edge; ctx.lineWidth = size * .13; ctx.strokeText(line, x, y); }
+    ctx.fillStyle = style.c;
+    ctx.fillText(line, x, y);
+  });
+}
+
+function fitBlock(text, style, max, min, width, height) {
+  for (let size = max; ; size -= 2) {
+    const block = measure(text, style, size, width);
+    if ((block.fits && block.height <= height) || size <= min) return block;
+  }
+}
+
+const photos = new Map();
+function loadPhoto(id, height, crop = '') {
+  const key = id + height + crop;
+  if (!photos.has(key)) photos.set(key, new Promise(resolve => {
+    const img = new Image();
+    img.crossOrigin = 'anonymous'; // without this the canvas cannot be downloaded
+    img.onload = () => resolve(img);
+    img.onerror = () => { photos.delete(key); resolve(null); };
+    img.src = `https://images.unsplash.com/photo-${id}?w=1080&h=${height}&fit=crop${crop}&q=85&fm=jpg`;
+  }));
+  return photos.get(key);
+}
+
+const SHIFT = { l: '&crop=focalpoint&fp-y=.5&fp-x=.4', r: '&crop=focalpoint&fp-y=.5&fp-x=.6' };
+const loadBoth = (side, id) => Promise.all([loadPhoto(id, 1920, SHIFT[side]), loadPhoto(id, 660, '&crop=top')]);
+
+const levels = new WeakMap();
+function brightness(img) {
+  if (!levels.has(img)) {
+    const small = document.createElement('canvas');
+    small.width = small.height = 16;
+    const c = small.getContext('2d');
+    c.drawImage(img, 0, 0, 16, 16);
+    const { data } = c.getImageData(0, 0, 16, 16);
+    let sum = 0;
+    for (let i = 0; i < data.length; i += 4) sum += data[i] * .3 + data[i + 1] * .59 + data[i + 2] * .11;
+    levels.set(img, sum / 256 / 255);
+  }
+  return levels.get(img);
+}
+
+function drawPhoto(img, height) {
+  ctx.fillStyle = '#17323d';
+  ctx.fillRect(0, 0, W, height);
+  if (!img) return;
+  const scale = Math.max(W / img.width, height / img.height);
+  const w = W / scale, h = height / scale;
+  ctx.drawImage(img, (img.width - w) / 2, (img.height - h) / 2, w, h, 0, 0, W, height);
+}
+
+function gradient(x, y, colors) {
+  const g = ctx.createLinearGradient(0, 0, x, y);
+  colors.forEach((c, i) => g.addColorStop(i / (colors.length - 1), c));
+  return g;
+}
+
+function box(x, y, w, h, r, color) {
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  ctx.roundRect(x, y, w, h, r);
+  ctx.fill();
+}
+
+const HANDSET = new Path2D('M6.62 10.79c1.44 2.83 3.76 5.14 6.59 6.59l2.2-2.2c.27-.27.67-.36 1.02-.24 1.12.37 2.33.57 3.57.57.55 0 1 .45 1 1V20c0 .55-.45 1-1 1-9.39 0-17-7.61-17-17 0-.55.45-1 1-1h3.5c.55 0 1 .45 1 1 0 1.25.2 2.45.57 3.57.11.35.03.74-.25 1.02l-2.2 2.2z');
+function phoneIcon(x, y) {
+  box(x, y - 20, 40, 40, 20, '#1faa4b');
+  ctx.save();
+  ctx.translate(x + 7, y - 13);
+  ctx.scale(1.08, 1.08);
+  ctx.fillStyle = '#fff';
+  ctx.fill(HANDSET);
+  ctx.restore();
+}
+function youtubeIcon(x, y) {
+  box(x, y - 17, 48, 34, 9, '#fff');
+  ctx.fillStyle = '#e00000';
+  ctx.beginPath();
+  ctx.moveTo(x + 18, y - 10); ctx.lineTo(x + 34, y); ctx.lineTo(x + 18, y + 10);
+  ctx.fill();
+}
+
+// One row of pieces (text or an icon), shrunk together so the row fits its width.
+function drawRow(pieces, x, y, max, width) {
+  const widths = size => pieces.map(p => {
+    if (p.icon) return p.width;
+    ctx.font = fontOf(p.style, size);
+    return ctx.measureText(p.text).width;
+  });
+  let size = max;
+  while (size > 16 && widths(size).reduce((a, b) => a + b, 12 * (pieces.length - 1)) > width) size -= 1;
+  widths(size).forEach((w, i) => {
+    const p = pieces[i];
+    if (p.icon) p.icon(x, y);
+    else { ctx.font = fontOf(p.style, size); ctx.fillStyle = p.style.c; ctx.fillText(p.text, x, y + size * DROP); }
+    x += w + 12;
+  });
+}
+
+// Draws the church details and returns where they start.
+function drawFooter(foot, d, H) {
+  const safe = H === 1920 ? 130 : 0; // status screens cover the bottom edge with their own buttons
+  const text = (c, w = 600) => ({ c, f: BALOO, w });
+  const rows = [];
+  if (d.role || d.pastor) rows.push([42, [d.role && { text: d.role, style: text(foot.role) }, d.pastor && { text: d.pastor, style: text(foot.name, 700) }]]);
+  if (d.church) rows.push([56, [{ text: d.church, style: { c: foot.church, f: ANEK, w: 800 } }]]);
+  if (d.phone || d.phonelabel) rows.push([36, [d.phonelabel && { text: d.phonelabel, style: text(foot.text) }, d.phone && { icon: phoneIcon, width: 40 }, d.phone && { text: d.phone, style: text(foot.text, 700) }]]);
+  if (d.youtube) rows.push([36, [{ icon: youtubeIcon, width: 48 }, { text: d.youtube, style: text(foot.text, 700) }]]);
+
+  const strip = d.service ? 58 : 0;
+  const stripTop = H - safe - strip;
+  const band = rows.length || d.address ? Math.max(d.address ? 230 : 0, rows.length * 60 + 24) : 0;
+  const top = stripTop - band;
+  if (band) {
+    ctx.fillStyle = gradient(W, 0, foot.bg);
+    ctx.fillRect(0, top, W, H - top);
+  }
+  ctx.textAlign = 'left';
+  rows.forEach(([size, pieces], i) =>
+    drawRow(pieces.filter(Boolean), 30, top + 12 + (band - 24) / rows.length * (i + .5), size, d.address ? 610 : W - 60));
+  if (d.address) {
+    const x = rows.length ? 678 : 30;
+    ctx.font = fontOf(text(foot.text, 700), 32);
+    ctx.fillStyle = foot.text;
+    ctx.fillText('Our Address:', x, top + 40);
+    ctx.fillRect(x, top + 50, ctx.measureText('Our Address:').width, 2);
+    drawBlock(fitBlock(d.address, text(foot.text), 28, 16, W - x - 24, band - 70), x, top + 60);
+  }
+  ctx.textAlign = 'center';
+  if (strip) {
+    ctx.fillStyle = foot.strip;
+    ctx.fillRect(0, stripTop, W, strip);
+    const block = fitBlock(d.service, text(foot.stripText), 36, 18, W - 40, strip);
+    drawBlock(block, W / 2, stripTop + (strip - block.height) / 2);
+  }
+  return top;
+}
+
+// Soft shade over the part the words cover (0 to 1), so the subject of the photo stays clear.
+function drawShade(t, side, img, H, cover) {
+  const strength = t.light ? .5 : .2 + brightness(img) * .6, color = t.light ? '255,255,255' : '0,0,0';
+  const strong = `rgba(${color},${strength})`, weak = `rgba(${color},${strength * .15})`;
+  const from = { L: [0, 0, W, 0], R: [W, 0, 0, 0], T: [0, 0, 0, H], B: [0, H, 0, 0], C: [0, 0, 0, H] }[side];
+  const g = ctx.createLinearGradient(...from);
+  g.addColorStop(0, strong);
+  g.addColorStop(Math.min(1, cover), strong);
+  g.addColorStop(Math.min(1, cover + .3), side === 'C' || cover >= 1 ? strong : weak);
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, W, H);
+}
+
+// Draws one poster. `side` is where the words go: L, R, T, B or C. Returns false when the words do not fit.
+function drawPoster(target, t, d, [tall, wide], side, H, scale) {
+  target.width = W * scale;
+  target.height = H * scale;
+  ctx = target.getContext('2d');
+  ctx.scale(scale, scale);
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'alphabetic';
+
+  const split = t.layout === 'split', card = t.layout === 'card', photoHeight = split ? Math.round(H * .3) : H;
+  drawPhoto(split ? wide : tall, photoHeight);
+  ctx.fillStyle = gradient(0, photoHeight, t.tint);
+  ctx.fillRect(0, 0, W, photoHeight);
+  if (split) {
+    ctx.fillStyle = t.solid;
+    ctx.fillRect(0, photoHeight, W, H - photoHeight);
+    const fade = ctx.createLinearGradient(0, photoHeight - 130, 0, photoHeight);
+    fade.addColorStop(0, t.solid + '00');
+    fade.addColorStop(1, t.solid);
+    ctx.fillStyle = fade;
+    ctx.fillRect(0, photoHeight - 130, W, 131);
+  }
+
+  const footTop = drawFooter(t.foot, d, H);
+  let top = H === 1920 ? 130 : 24;
+  if (t.frame) top += 24;
+
+  const items = [];
+  if (d.verse) items.push({ text: d.verse, style: t.verse, size: 70, kind: 'verse' });
+  if (d.reference) items.push({ text: d.reference, style: t.ref, size: 46, kind: 'ref' });
+  d.message.split(/\n\s*\n/).filter(p => p.trim()).forEach((p, i) =>
+    items.push({ text: p.trim(), style: t.parts[i % t.parts.length], size: 54, kind: 'part' }));
+
+  const margin = card || t.frame ? 85 : t.layout === 'strips' ? 70 : 60;
+  const titleHeight = d.topname ? 70 : 0, pad = card ? 40 : 0;
+  const bottom = footTop - (t.frame ? 50 : 24);
+  const textTop = split ? photoHeight - 50 : top + titleHeight + pad;
+  const space = bottom - pad - textTop - 24;
+  const fillOf = b => b.style.box || (b.kind === 'verse' && t.banner);
+
+  // Largest common scale, down to `min`, at which everything fits this width.
+  function arrange(width, min) {
+    let a;
+    for (let s = 1.6; s >= min; s -= .03) {
+      const gap = 30 * s, padding = 18 * s;
+      const blocks = items.map(item => ({ kind: item.kind, ...measure(item.text, item.style, Math.round(item.size * s), width) }));
+      const total = blocks.reduce((sum, b) => sum + b.height + (fillOf(b) ? padding * 2 : 0) + gap, -gap);
+      // Short messages leave part of the photo uncovered instead of growing to fill it.
+      const limit = s > 1 && (side === 'T' || side === 'B') && !split ? space * .6 : space;
+      a = { blocks, gap, padding, total, width, fits: total <= limit && blocks.every(b => b.fits) };
+      if (a.fits) break;
+    }
+    return a;
+  }
+  const sideways = side === 'L' || side === 'R', full = W - margin * 2;
+  let a = sideways && !split ? arrange(W * .62, .7) : null; // a column beside the subject, if the words stay readable
+  if (!a?.fits) a = arrange(full, .46);
+  const { blocks, gap, padding, total, width, fits } = a;
+
+  if (!split && !card && tall) drawShade(t, side, tall, footTop, a.width < full ? (a.width + margin) / W : sideways ? 1 : (textTop + total) / footTop);
+  if (t.frame) {
+    ctx.strokeStyle = t.frame;
+    ctx.lineWidth = 4;
+    ctx.strokeRect(24, 24, W - 48, footTop - 48);
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(36, 36, W - 72, footTop - 72);
+  }
+
+  const spare = Math.max(0, space - total), extra = Math.min(spare / (blocks.length + 1), side === 'T' || side === 'B' ? 14 : 36);
+  const free = spare - extra * (blocks.length - 1);
+  let y = textTop + 12 + (split || sideways || side === 'C' ? free / 2 : side === 'B' ? free : 0);
+
+  ctx.textAlign = side === 'L' ? 'left' : side === 'R' ? 'right' : 'center';
+  const left = side === 'L' ? margin : side === 'R' ? W - margin - width : (W - width) / 2;
+  const x = side === 'L' ? left : side === 'R' ? left + width : W / 2;
+  let titleY = top;
+  if (card) {
+    titleY = y - titleHeight - 12;
+    box(left - 41, titleY - 24, width + 82, total + extra * (blocks.length - 1) + titleHeight + 72, 20, t.panel);
+  }
+  if (d.topname) drawBlock(fitBlock(d.topname, { c: t.top, f: ANEK, w: 800 }, 48, 22, width, 70), x, titleY);
+
+  blocks.forEach((b, i) => {
+    const fill = fillOf(b);
+    if (fill) {
+      if (b.style.box) box(left - 30, y, width + 60, b.height + padding * 2, 16, fill);
+      else box(0, y, W, b.height + padding * 2, 0, fill);
+      y += padding;
+    }
+    drawBlock(b, x, y);
+    y += b.height + (fill ? padding : 0);
+    if (b.kind === 'ref' && t.rule && i < blocks.length - 1) {
+      const length = Math.min(480, width);
+      ctx.fillStyle = t.rule;
+      ctx.fillRect(side === 'L' ? x : side === 'R' ? x - length : x - length / 2, y + (gap + extra) / 2 - 2, length, 4);
+    }
+    y += gap + extra;
+  });
+  return fits;
+}
+
+const CHURCH = ['topname', 'role', 'pastor', 'church', 'phonelabel', 'phone', 'youtube', 'address', 'service'];
+const saved = {
+  get(key) { try { return localStorage.getItem('poster.' + key); } catch { return null; } },
+  set(key, value) { try { localStorage.setItem('poster.' + key, value); } catch {} },
+};
+let current = Math.max(0, TEMPLATES.findIndex(t => t.name === saved.get('template')));
+let photoIndex = 0, latest = 0, lastKey, thumbTimer;
+
+async function render() {
+  const run = ++latest;
+  clearTimeout(thumbTimer);
+  $('download').disabled = $('share').disabled = true;
+  const d = {};
+  for (const id of ['verse', 'reference', 'message', ...CHURCH]) d[id] = $(id).value.trim();
+  const H = +document.querySelector('[name=size]:checked').value;
+  const { key, list } = choosePhotos(d.verse, d.message, $('theme').value);
+  if (key !== lastKey) photoIndex = 0; // the message now means something else, so start with its own photo
+  lastKey = key;
+  const [theme, photo] = list[photoIndex % list.length];
+  const [place, id] = photo.split(':');
+  const side = $('position').value || place.toUpperCase();
+  $('status').textContent = 'Preparing your poster…';
+
+  const all = Object.values(d).join(' ') + ' Our Address:';
+  const [both] = await Promise.all([
+    loadBoth(place, id),
+    ...FONTS.map(font => document.fonts.load(font, all).catch(() => {})),
+  ]);
+  if (run !== latest) return; // a newer edit is already drawing
+
+  const fits = drawPoster(canvas, TEMPLATES[current], d, both, side, H, 1);
+  const empty = !d.verse && !d.message;
+  canvas.setAttribute('aria-label', `Poster preview: ${d.verse} ${d.reference} ${d.message}`);
+  $('download').disabled = $('share').disabled = empty || !fits;
+  $('status').textContent = empty ? 'Type a verse or message to make your poster.'
+    : !fits ? 'There are too many words for this template. Shorten the message or choose a bigger size.'
+    : !both[0] || !both[1] ? 'The photo could not load. Check your internet, then press Change photo.'
+    : `Photo theme: ${theme}`;
+  // Wait for a pause in typing before redrawing every small template.
+  thumbTimer = setTimeout(() => thumbs.forEach((c, i) => drawPoster(c, TEMPLATES[i], d, both, side, 1440, .22)), 300);
+}
+
+const toFile = () => new Promise((resolve, reject) => canvas.toBlob(
+  blob => blob ? resolve(new File([blob], 'daily-word.jpg', { type: 'image/jpeg' })) : reject(new Error('No image')), 'image/jpeg', .93));
+
+$('download').onclick = async () => {
+  try {
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(await toFile());
+    link.download = 'daily-word.jpg';
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 10000);
+  } catch { $('status').textContent = 'The poster could not be saved. Please try again.'; }
+};
+$('share').onclick = async () => {
+  try { await navigator.share({ files: [await toFile()] }); }
+  catch (e) { if (e.name !== 'AbortError') $('status').textContent = 'Sharing did not work. Use Download instead.'; }
+};
+$('share').hidden = !navigator.canShare?.({ files: [new File([''], 'a.jpg', { type: 'image/jpeg' })] });
+$('next').onclick = () => { photoIndex++; render(); };
+
+const thumbs = TEMPLATES.map((t, i) => {
+  const button = document.createElement('button'), picture = document.createElement('canvas');
+  picture.width = 237; picture.height = 316;
+  button.type = 'button';
+  button.setAttribute('aria-pressed', i === current);
+  button.append(picture, t.name);
+  button.onclick = () => {
+    current = i;
+    saved.set('template', t.name);
+    [...$('templates').children].forEach((b, n) => b.setAttribute('aria-pressed', n === i));
+    render();
+  };
+  $('templates').append(button);
+  return picture;
+});
+for (const name of Object.keys(THEMES)) $('theme').add(new Option(name, name));
+for (const id of CHURCH) $(id).value = saved.get(id) ?? $(id).value;
+$('form').onsubmit = e => e.preventDefault();
+$('form').oninput = e => {
+  if (CHURCH.includes(e.target.id)) saved.set(e.target.id, e.target.value);
+  render();
+};
+render();
+
+// Self-check: open index.html#test and look at the console.
+if (location.hash === '#test') {
+  for (const [text, theme] of [
+    ['The LORD is my shepherd; I shall not want.', 'Shepherd'],
+    ['For God so loved the world, that he gave his only begotten Son, that whosoever believeth in him should not perish, but have everlasting life.', 'Cross'],
+    ['యెహోవా నా కాపరి నాకు లేమి కలుగదు', 'Shepherd'],
+    ['దేని జతపక్షి దానియొద్ద ఉండక మానదు.', 'Birds'],
+    ['తనది కాని పండు', undefined], // నది (river) is only part of the word here
+    ['వానికి సహాయము చేయుము', 'Helping hands'],
+    ['భార్య భర్తలు ప్రేమ కలిగి ఉండాలి', 'Marriage'],
+    ['Delight', undefined],
+  ]) console.assert(rankThemes(text, '')[0]?.name === theme, text, rankThemes(text, ''));
+  console.log('self-check finished');
+}
+</script>
+</body>
+</html>
