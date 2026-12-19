@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Daily Word Poster Maker</title>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anek+Telugu:wght@600;800&family=Baloo+Tammudu+2:wght@600;700&family=Marcellus&family=Noto+Serif+Devanagari:wght@600&family=Noto+Serif+Kannada:wght@600&family=Noto+Serif+Malayalam:wght@600&family=Noto+Serif+Tamil:wght@600&family=Noto+Serif+Telugu:wght@600;800&family=Ramabhadra&family=Timmana&display=swap">
@@ -25,6 +25,7 @@
   summary { font-weight:600; cursor:pointer; min-height:44px; }
   button { font:600 16px system-ui,sans-serif; min-height:46px; padding:0 20px; border-radius:6px; border:1px solid var(--accent); background:#fff; color:var(--accent); cursor:pointer; }
   button.main { background:var(--accent); color:#fff; }
+  button[hidden] { display:none; }
   button:disabled { opacity:.5; cursor:default; }
   #templates { display:grid; grid-template-columns:repeat(auto-fill,minmax(104px,1fr)); gap:12px; }
   #templates button { padding:4px; min-height:0; border:2px solid transparent; background:none; color:var(--ink); font-size:13px; font-weight:400; }
@@ -35,7 +36,21 @@
   #poster { max-width:100%; max-height:calc(100vh - 170px); border-radius:4px; box-shadow:0 8px 30px #1d2a3040; }
   .actions { display:flex; flex-wrap:wrap; gap:10px; justify-content:center; margin-top:14px; }
   #status { color:var(--soft); font-size:14px; min-height:21px; margin:8px 0 0; }
-  @media (max-width:800px) { main { grid-template-columns:minmax(0,1fr); } .preview { position:static; } #poster { max-height:none; } }
+  /* Phones: poster first, templates in a swipe row, buttons always within thumb reach. */
+  @media (max-width:800px) {
+    main { display:flex; flex-direction:column; align-items:stretch; gap:0; padding:16px max(16px,env(safe-area-inset-right)) calc(96px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left)); }
+    #form { display:contents; }
+    #form > * { order:3; }
+    #form > h1 { order:0; font-size:24px; margin-bottom:12px; text-align:center; }
+    .preview { order:1; position:static; }
+    #form > .templates { order:2; }
+    #poster { max-height:58vh; max-height:58svh; }
+    #templates { grid-template-columns:none; grid-auto-flow:column; grid-auto-columns:104px; gap:8px; overflow-x:auto; margin:0 -16px; padding:4px 16px 8px; }
+    #message { min-height:190px; }
+    .actions { position:fixed; inset:auto 0 0; z-index:1; flex-wrap:nowrap; gap:8px; margin:0; padding:10px max(16px,env(safe-area-inset-right)) calc(10px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left)); background:#fff; border-top:1px solid var(--line); }
+    .actions button { flex:1; padding:0 6px; font-size:15px; white-space:nowrap; }
+    #status { margin:8px 0 12px; }
+  }
 </style>
 </head>
 <body>
@@ -56,7 +71,7 @@
 తనది కాని పండు తినటానికి ప్రయత్నించిన ఆదాము శాపగ్రస్తుడయ్యాడు
 నీ కొరకు నిర్ణయించని వారిని నీవు ఎన్నుకుంటే బహుశా అదే గతి పడుతుందేమో!</textarea>
     <p class="hint" id="hint">Leave an empty line between parts. Each part gets its own colour.</p>
-    <fieldset>
+    <fieldset class="templates">
       <legend>Template</legend>
       <div id="templates"></div>
     </fieldset>
